@@ -43,8 +43,8 @@ def test_e_reads_dead_event_trace() -> None:
     assert blind["exp.bt.E_royal"].status == "absent"
     assert saw["exp.bt.E_royal"].status == "on"
     assert any(c.kind == "read" for c in visible_cuts("after_e", thief=False, crest=True))
-    assert "認出了" in line_for("exp.bt.E_royal", saw["exp.bt.E_royal"], "after_e")
-    assert "陌生" in line_for("exp.bt.E_royal", blind["exp.bt.E_royal"], "after_e")
+    assert "認了出來" in line_for("exp.bt.E_royal", saw["exp.bt.E_royal"], "after_e")
+    assert "從未見過" in line_for("exp.bt.E_royal", blind["exp.bt.E_royal"], "after_e")
 
 
 if __name__ == "__main__":

@@ -26,6 +26,11 @@ class PlayState:
     lockdown: bool = False
     fallen: bool = False
     royal: bool = False
+    workshop_tried: bool = False
+    book_given: bool = False
+    house_blocked_seen: bool = False
+    guard_after_b: bool = False
+    tower_after_b: bool = False
 
     def slice_id(self) -> str:
         if self.royal or self.node.startswith("palace"):
@@ -86,11 +91,31 @@ def world_from_play(p: PlayState) -> dict[str, FlagView]:
     return w
 
 
+def _house_has_work(p: PlayState) -> bool:
+    if not p.manuscript:
+        return True
+    return not p.workshop_tried and not p.workshop_found
+
+
+def _tower_has_work(p: PlayState) -> bool:
+    return not p.crest or not p.black_sun
+
+
 def apply_choice(p: PlayState, choice: PlayChoice) -> PlayState:
     nxt = replace(p, node=choice.goto)
     for key in choice.sets:
         if hasattr(nxt, key):
             setattr(nxt, key, True)
+    if choice.goto == "workshop_lock" or p.node == "workshop_lock":
+        nxt.workshop_tried = True
+    if p.node == "house_blocked":
+        nxt.house_blocked_seen = True
+    if p.node == "give_book":
+        nxt.book_given = True
+    if p.node == "guard" and p.lockdown:
+        nxt.guard_after_b = True
+    if p.lockdown and p.node in ("tower", "tower_seen", "tower_book") and choice.goto == "hub":
+        nxt.tower_after_b = True
     return nxt
 
 
@@ -196,18 +221,16 @@ def _hub(p: PlayState) -> PlayBeat:
     if p.fallen:
         text = "白潮城已經從地圖上消失了。如今你站在另一個國家的王宮裡，卻還記得那裡的潮聲。"
         choices = [PlayChoice("palace", "跟著侍從前往地下", "palace")]
-        if p.manuscript and not p.daughter_trust:
-            pass
         return PlayBeat("旁白", text, tuple(choices))
 
     if not p.a_open:
+        leftover = [PlayChoice("tavern", "去酒館", "tavern")]
+        if not p.thief_seen:
+            leftover.append(PlayChoice("alley", "去南街小巷", "thief"))
         return PlayBeat(
             "旁白",
             "天色還早。碼頭酒館亮著燈，南街的小巷則安靜得有些過頭。",
-            (
-                PlayChoice("tavern", "去酒館", "tavern"),
-                PlayChoice("alley", "去南街小巷", "thief") if not p.thief_seen else PlayChoice("wait", "在碼頭待一會兒", "hub"),
-            ),
+            tuple(leftover),
         )
 
     bits = ["鈴提過三個地方：父親的住宅、南街守衛，還有鐘樓。"]
@@ -219,21 +242,27 @@ def _hub(p: PlayState) -> PlayBeat:
         bits.append("鐘樓裡那個奇怪的符號一直在你腦中揮不去。")
     choices: list[PlayChoice] = []
     if not p.lockdown:
-        choices.append(PlayChoice("house", "去鐘匠住宅", "house"))
-        choices.append(PlayChoice("guard", "去問南街守衛", "guard"))
-        choices.append(PlayChoice("tower", "去鐘樓", "tower"))
+        if _house_has_work(p):
+            choices.append(PlayChoice("house", "去鐘匠住宅", "house"))
+        if not p.guard_asked:
+            choices.append(PlayChoice("guard", "去問南街守衛", "guard"))
+        if _tower_has_work(p):
+            choices.append(PlayChoice("tower", "去鐘樓", "tower"))
         if not p.thief_seen:
             choices.append(PlayChoice("alley", "去看看南街小巷的動靜", "thief"))
         choices.append(PlayChoice("storm", "去看看南街為什麼突然吵起來", "lockdown"))
     else:
-        choices.append(PlayChoice("guard", "再去找南街守衛", "guard"))
-        choices.append(PlayChoice("tower", "去看看鐘樓還能不能進", "tower"))
+        if not p.guard_after_b:
+            choices.append(PlayChoice("guard", "再去找南街守衛", "guard"))
+        if _tower_has_work(p) or not p.tower_after_b:
+            choices.append(PlayChoice("tower", "去看看鐘樓還能不能進", "tower"))
         if p.thief_trust:
-            choices.append(PlayChoice("sewer", "去下水口找那個孩子", "sewer"))
-        else:
+            if not p.sewer_used:
+                choices.append(PlayChoice("sewer", "去下水口找那個孩子", "sewer"))
+        elif not p.house_blocked_seen:
             choices.append(PlayChoice("house", "試著從住宅正門進去", "house_blocked"))
         choices.append(PlayChoice("leave", "先離開白潮城", "fallen"))
-    if p.manuscript and p.met_lin:
+    if p.manuscript and p.met_lin and not p.book_given:
         choices.append(PlayChoice("back", "把手稿和信帶回去給鈴", "give_book"))
     return PlayBeat("旁白", "\n".join(bits), tuple(choices))
 
@@ -252,12 +281,15 @@ def _house(p: PlayState) -> PlayBeat:
     if p.sewer_used:
         text = "孩子帶你從暗道鑽進廚房。屋裡沒有人，桌上的信和書架底層那本無名冊子都還在。"
     sets = ("house_entered", "manuscript")
-    ch: list[PlayChoice] = [
-        PlayChoice("take", "收起信和那本冊子", "house_took", sets),
-    ]
-    if not p.black_sun:
-        ch.append(PlayChoice("peek", "先翻開那本無名冊子", "house_book", sets + ("black_sun",)))
-    ch.append(PlayChoice("lock", "檢查地板上的鎖", "workshop_lock"))
+    ch: list[PlayChoice] = []
+    if not p.manuscript:
+        ch.append(PlayChoice("take", "收起信和那本冊子", "house_took", sets))
+        if not p.black_sun:
+            ch.append(PlayChoice("peek", "先翻開那本無名冊子", "house_book", sets + ("black_sun",)))
+    if not p.workshop_tried and not p.workshop_found:
+        ch.append(PlayChoice("lock", "檢查地板上的鎖", "workshop_lock"))
+    if not ch:
+        ch.append(PlayChoice("out", "離開住宅", "hub", ("house_entered",)))
     return PlayBeat("旁白", text, tuple(ch))
 
 
@@ -319,7 +351,9 @@ def _tower(p: PlayState) -> PlayBeat:
         f"{lockdown}\n"
         "調鐘台內側刻著一個奇怪的圖案：一道彎鉤環著圓心。它不像工匠留下的記號。"
     )
-    ch = [PlayChoice("see", "把這個符號記下來", "tower_seen", ("crest",))]
+    ch: list[PlayChoice] = []
+    if not p.crest:
+        ch.append(PlayChoice("see", "把這個符號記下來", "tower_seen", ("crest",)))
     if not p.black_sun:
         ch.append(PlayChoice("book", "翻翻角落那本被油浸過的冊子", "tower_book", ("crest", "black_sun")))
     ch.append(PlayChoice("leave", "先離開鐘樓", "hub"))
@@ -354,6 +388,12 @@ def _lockdown(_p: PlayState) -> PlayBeat:
 def _sewer(p: PlayState) -> PlayBeat:
     if not p.thief_trust:
         return PlayBeat("旁白", "下水口附近只有潮濕的臭味，沒有任何動靜。", (PlayChoice("back", "離開", "hub"),))
+    if p.sewer_used:
+        return PlayBeat(
+            "旁白",
+            "下水口還在，但那條暗道你已經走過了。",
+            (PlayChoice("back", "離開", "hub"),),
+        )
     return PlayBeat(
         "雀",
         "「你想進老鐘匠家，對吧？」孩子忽然從下水口探出頭。\n"

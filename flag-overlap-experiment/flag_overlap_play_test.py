@@ -47,6 +47,61 @@ def test_turn_in_no_sewer() -> None:
     assert world_from_play(p)["exp.bt.A_sewer"].status == "absent"
 
 
+def test_explored_choices_leave_the_list() -> None:
+    p = PlayState()
+    p = _pick(p, "tavern")
+    p = _pick(p, "help")
+    ids = [c.id for c in current_beat(p).choices]
+    assert "house" in ids and "guard" in ids and "tower" in ids
+    p = _pick(p, "guard")
+    p = _pick(p, "back")
+    ids = [c.id for c in current_beat(p).choices]
+    assert "guard" not in ids
+    p = _pick(p, "house")
+    p = _pick(p, "take")
+    p = _pick(p, "out")
+    p = _pick(p, "house")
+    ids = [c.id for c in current_beat(p).choices]
+    assert "take" not in ids and "peek" not in ids
+    assert "lock" in ids
+    p = _pick(p, "lock")
+    p = _pick(p, "back")
+    ids = [c.id for c in current_beat(p).choices]
+    assert "house" not in ids
+    assert "back" in ids
+    p = _pick(p, "back")
+    p = _pick(p, "hub")
+    ids = [c.id for c in current_beat(p).choices]
+    assert "back" not in ids
+    p = _pick(p, "tower")
+    p = _pick(p, "see")
+    p = _pick(p, "hub")
+    p = _pick(p, "tower")
+    ids = [c.id for c in current_beat(p).choices]
+    assert "see" not in ids
+    p = _pick(p, "book")
+    p = _pick(p, "hub")
+    ids = [c.id for c in current_beat(p).choices]
+    assert "tower" not in ids
+    p = _pick(p, "storm")
+    p = _pick(p, "ok")
+    ids = [c.id for c in current_beat(p).choices]
+    assert "guard" in ids
+    assert "tower" in ids
+    p = _pick(p, "guard")
+    p = _pick(p, "back")
+    p = _pick(p, "tower")
+    p = _pick(p, "leave")
+    ids = [c.id for c in current_beat(p).choices]
+    assert "guard" not in ids
+    assert "tower" not in ids
+    assert "house" in ids
+    p = _pick(p, "house")
+    p = _pick(p, "back")
+    ids = [c.id for c in current_beat(p).choices]
+    assert "house" not in ids
+
+
 def test_crest_survives_to_palace() -> None:
     p = PlayState()
     p = _pick(p, "tavern")
@@ -61,7 +116,7 @@ def test_crest_survives_to_palace() -> None:
     p = _pick(p, "door")
     w = world_from_play(p)
     assert p.crest and p.fallen
-    assert "認出了" in current_beat(p).text
+    assert "認了出來" in current_beat(p).text
     p = _pick(p, "end")
     assert p.royal
     assert world_from_play(p)["exp.bt.E_royal"].status == "on"
@@ -71,5 +126,6 @@ def test_crest_survives_to_palace() -> None:
 if __name__ == "__main__":
     test_c_before_a_then_sewer_after_b()
     test_turn_in_no_sewer()
+    test_explored_choices_leave_the_list()
     test_crest_survives_to_palace()
     print("FLAG OVERLAP PLAY OK")

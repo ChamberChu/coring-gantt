@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 CASE_ID = "exp.belltower"
 CASE_TITLE = "鐘樓下的失蹤者"
-CASE_BANNER = "旗標重疊實驗 · 獨立案例"
+CASE_BANNER = "實驗用例 · 非序章假組 · 非旗標實驗室"
 
 KIND_LABEL: dict[str, str] = {
     "world": "世界狀態",
@@ -148,7 +148,7 @@ CUTS: tuple[DemoCut, ...] = (
 LINES: dict[str, tuple[str, str]] = {
     "exp.bt.A_guard": (
         "「鐘匠？前幾天好像還看見他往南街走。」",
-        "「舊城區已經封鎖。鐘匠的事晚點再問吧，現在沒人有空管這個。」",
+        "「舊城區已經全面封鎖。鐘匠的事晚點再問吧，現在沒人有空管這個。」",
     ),
     "exp.bt.A_house": ("可以從正門進入鐘匠住宅。", "舊城區遭到封鎖，住宅正門進不去了。"),
     "exp.bt.A_tower": ("鐘樓可以進入。", "戒嚴後鐘樓仍然可以進入。"),
