@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 CASE_ID = "exp.belltower"
 CASE_TITLE = "鐘樓下的失蹤者"
-CASE_BANNER = "實驗用例 · 非序章假組 · 非旗標實驗室"
+CASE_BANNER = "旗標重疊實驗 · 獨立案例"
 
 KIND_LABEL: dict[str, str] = {
     "world": "世界狀態",
@@ -27,19 +27,19 @@ KIND_COLOR: dict[str, tuple[int, int, int]] = {
 }
 
 CUT_LABEL: dict[str, str] = {
-    "close": "關閉部分",
-    "change": "修改內容",
-    "open": "打開新縫",
-    "permanent_close": "永久關閉",
-    "read": "讀取痕跡",
+    "close": "封住一條路",
+    "change": "同一路徑，內容改變",
+    "open": "打開一條新路",
+    "permanent_close": "整段永久結束",
+    "read": "舊線索再次被讀到",
 }
 
 # 時間切片：軸上的「世界已走到這裡」，不是玩家戰鬥時鐘
 SLICES: tuple[tuple[str, int, str, str], ...] = (
-    ("meet_a", 1, "A 開啟", "鐘匠失蹤；調查口開著。C 可能早就發生。"),
-    ("after_b", 1, "B 戒嚴", "B 不關整個 A，只切掉／改寫一部分。"),
-    ("after_d", 3, "D 陷落", "調查型內容死亡；留下的事實還活。"),
-    ("after_e", 5, "E 王宮", "死掉的事件被另一個國家讀到。"),
+    ("meet_a", 1, "A：失蹤案開始", "鐘匠失蹤。住宅、守衛、鐘樓等調查方向開始存在；竊賊事件可能更早就發生。"),
+    ("after_b", 1, "B：城內戒嚴", "戒嚴只封住部分調查方向，也會改變仍然能進行的內容。"),
+    ("after_d", 3, "D：白潮陷落", "失蹤案再也無法繼續，但玩家曾經看見或取得的事實仍然保留。"),
+    ("after_e", 5, "E：王宮地下", "多年後，另一個國家的事件仍然能讀到白潮留下的舊線索。"),
 )
 
 CHAPTERS: tuple[int, ...] = (1, 3, 5)
@@ -107,7 +107,7 @@ CUTS: tuple[DemoCut, ...] = (
         "exp.bt.B_lockdown",
         "exp.bt.A_house",
         "close",
-        "戒嚴封鎖舊城區，進不了鐘匠家。",
+        "戒嚴後，舊城區被封鎖，鐘匠住宅的正門進不去了。",
     ),
     DemoCut(
         "cut_guard",
@@ -115,7 +115,7 @@ CUTS: tuple[DemoCut, ...] = (
         "exp.bt.B_lockdown",
         "exp.bt.A_guard",
         "change",
-        "守衛還在，但台詞從線索變成「現在不是問這種事的時候」。",
+        "守衛還找得到，但戒嚴後不再提供鐘匠線索，只會要求你離開。",
     ),
     DemoCut(
         "cut_sewer",
@@ -123,7 +123,7 @@ CUTS: tuple[DemoCut, ...] = (
         "exp.bt.C_thief_trust",
         "exp.bt.A_sewer",
         "open",
-        "小孩指出正門底下的路。這條縫本來不存在。",
+        "如果先前取得孩子的信任，戒嚴後他會告訴你住宅底下還有一條路。",
         need="thief",
     ),
     DemoCut(
@@ -132,7 +132,7 @@ CUTS: tuple[DemoCut, ...] = (
         "exp.bt.D_fallen",
         "exp.bt.A",
         "permanent_close",
-        "鐘樓燒毀。不寫 A=OFF：調查口死了，事實還在。",
+        "白潮城陷落後，鐘匠失蹤案再也無法繼續；但已經取得的線索與記憶不會一起消失。",
     ),
     DemoCut(
         "cut_read",
@@ -140,7 +140,7 @@ CUTS: tuple[DemoCut, ...] = (
         "exp.bt.A_crest",
         "exp.bt.E_royal",
         "read",
-        "王宮地下的門上有同一符號。事件 A 已不在，痕跡被讀到。",
+        "五年後，王宮地下出現相同的紋章。只要玩家當年見過，就能立刻認出來。",
         need="crest",
     ),
 )
@@ -148,14 +148,14 @@ CUTS: tuple[DemoCut, ...] = (
 LINES: dict[str, tuple[str, str]] = {
     "exp.bt.A_guard": (
         "「鐘匠？前幾天好像還看見他往南街走。」",
-        "「現在不是問這種事情的時候。舊城區全面封鎖。」",
+        "「舊城區已經封鎖。鐘匠的事晚點再問吧，現在沒人有空管這個。」",
     ),
-    "exp.bt.A_house": ("可以進去翻住宅。", "正門有守衛，進不去。"),
-    "exp.bt.A_tower": ("鐘樓還開著。", "鐘樓還開著（戒嚴沒關這裡）。"),
-    "exp.bt.A_sewer": ("（這條路尚不存在）", "「守衛守著正門，但他們不知道下面有路。」"),
+    "exp.bt.A_house": ("可以從正門進入鐘匠住宅。", "舊城區遭到封鎖，住宅正門進不去了。"),
+    "exp.bt.A_tower": ("鐘樓可以進入。", "戒嚴後鐘樓仍然可以進入。"),
+    "exp.bt.A_sewer": ("目前還不知道住宅底下有路。", "「正門有人守，但他們不知道下面也有一條路。」"),
     "exp.bt.E_royal": (
-        "「門上刻著陌生的圖案。」",
-        "你認出了這個圖案。五年前，燒毀的鐘樓裡也刻著一樣的東西。",
+        "石門上刻著一個你從未見過的圖案。",
+        "你立刻認了出來。五年前，白潮城那座已經燒毀的鐘樓裡，也刻著一模一樣的圖案。",
     ),
 }
 
@@ -248,7 +248,7 @@ def line_for(fid: str, view: FlagView, slice_id: str = "meet_a") -> str:
         return ""
     before, after = pair
     if view.status == "permanent_off":
-        return "這段調查已經回不去了。事實還在別的旗裡。"
+        return "這條調查已經無法繼續，但你先前取得的線索仍然保留。"
     if fid == "exp.bt.A_guard":
         return after if view.status == "changed" else before
     if fid == "exp.bt.A_house":
